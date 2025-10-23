@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TACoDafny Leaderboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="data.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e8ba3 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            margin-bottom: 20px;
+            color: #000000;
+            border-bottom: 3px solid #2a5298;
+            padding-bottom: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+            color: #000000;
+        }
+
+        th {
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85em;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+        }
+
+        tbody tr {
+            transition: background-color 0.2s;
+        }
+
+        tbody tr:hover {
+            background-color: #e8eaf6;
+        }
+
+        .rank {
+            font-weight: bold;
+            color: #000000;
+            font-size: 1.1em;
+            padding: 6px 12px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .rank-1 { 
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #000000;
+            box-shadow: 0 2px 8px rgba(255, 215, 0, 0.4);
+        }
+        .rank-2 { 
+            background: linear-gradient(135deg, #C0C0C0 0%, #A8A8A8 100%);
+            color: #000000;
+            box-shadow: 0 2px 8px rgba(192, 192, 192, 0.4);
+        }
+        .rank-3 { 
+            background: linear-gradient(135deg, #CD7F32 0%, #B8722C 100%);
+            color: #FFFFFF;
+            box-shadow: 0 2px 8px rgba(205, 127, 50, 0.4);
+        }
+
+        .score {
+            font-weight: 600;
+            color: #000000;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 20px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .model-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+
+        .model-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .model-checkbox:hover {
+            border-color: #2a5298;
+            box-shadow: 0 2px 6px rgba(42, 82, 152, 0.2);
+        }
+
+        .model-checkbox input[type="checkbox"] {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+        }
+
+        .model-checkbox label {
+            cursor: pointer;
+            font-weight: 500;
+            margin: 0;
+        }
+
+        .model-checkbox.checked {
+            background: #e8eaf6;
+            border-color: #2a5298;
+        }
+
+        @media (max-width: 968px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .badge-open { background: #d4edda; color: #155724; }
+        .badge-proprietary { background: #fff3cd; color: #856404; }
+
+        .filters {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid #2a5298;
+            background: white;
+            color: #000000;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: #2a5298;
+            color: #ffffff;
+        }
+
+        .last-updated {
+            text-align: center;
+            color: white;
+            margin-top: 20px;
+            opacity: 0.8;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏆 Dafny Verification Leaderboard</h1>
+            <p class="subtitle">Comprehensive benchmark results for state-of-the-art Dafny verification of code</p>
+        </header>
+
+        <div class="card">
+            <h2>📊 Overall Rankings</h2>
+            <div class="filters">
+                <button class="filter-btn active" onclick="filterTable('all')">All Models</button>
+                <button class="filter-btn" onclick="filterTable('proprietary')">Proprietary</button>
+                <button class="filter-btn" onclick="filterTable('open')">Open Source</button>
+            </div>
+            <table id="leaderboard">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Model</th>
+                        <th>verify@k (k=20)</th>
+                        <th>Easy</th>
+                        <th>Medium</th>
+                        <th>Hard</th>
+                        <th>Type</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Table rows will be populated by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="charts-grid">
+            <div class="card">
+                <h2>📈 Performance vs Attempts (k)</h2>
+                <div class="model-selector" id="attemptsModelSelector">
+                    <!-- Model checkboxes will be inserted here -->
+                </div>
+                <div class="chart-container">
+                    <canvas id="attemptsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📊 Performance by Difficulty</h2>
+                <div class="model-selector" id="difficultyModelSelector">
+                    <!-- Model checkboxes will be inserted here -->
+                </div>
+                <div class="chart-container">
+                    <canvas id="difficultyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="last-updated">
+            Last updated: <span id="lastUpdated"></span>
+        </div>
+    </div>
+
+    <script>
+
+        // Populate table from data
+        function populateTable() {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            
+            leaderboardData.models.forEach(model => {
+                const row = document.createElement('tr');
+                row.setAttribute('data-type', model.type);
+                
+                const rankClass = model.rank <= 3 ? `rank-${model.rank}` : '';
+                const badgeClass = model.type === 'proprietary' ? 'badge-proprietary' : 'badge-open';
+                const badgeText = model.type === 'proprietary' ? 'Proprietary' : 'Open Source';
+                
+                row.innerHTML = `
+                    <td><span class="rank ${rankClass}">${model.rank}</span></td>
+                    <td><strong>${model.name}</strong></td>
+                    <td class="score">${model.verifyAtK20}%</td>
+                    <td>${model.easy}%</td>
+                    <td>${model.medium}%</td>
+                    <td>${model.hard}%</td>
+                    <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Build chart datasets from data
+        function buildAttemptsDatasets(selectedModels) {
+            const datasets = [];
+            
+            leaderboardData.models.forEach(model => {
+                // Only include if selected
+                if (!selectedModels || !selectedModels.has(model.name)) {
+                    return;
+                }
+                
+                const style = leaderboardData.chartStyles[model.name];
+                const data = leaderboardData.attemptsData[model.name];
+                
+                if (data && style) {
+                    datasets.push({
+                        label: model.name,
+                        data: data,
+                        borderColor: style.borderColor,
+                        backgroundColor: style.borderColor.replace('rgb', 'rgba').replace(')', ', 0.1)'),
+                        tension: 0,
+                        pointRadius: 5,
+                        pointStyle: style.pointStyle
+                    });
+                }
+            });
+            
+            return datasets;
+        }
+
+        function buildDifficultyDatasets(selectedModels) {
+            const datasets = [];
+            
+            leaderboardData.models.forEach(model => {
+                // Only include if selected
+                if (!selectedModels || !selectedModels.has(model.name)) {
+                    return;
+                }
+                
+                const style = leaderboardData.chartStyles[model.name];
+                
+                if (style) {
+                    datasets.push({
+                        label: model.name,
+                        data: [model.easy, model.medium, model.hard],
+                        backgroundColor: style.backgroundColor,
+                        borderColor: style.borderColor,
+                        borderWidth: 2
+                    });
+                }
+            });
+            
+            return datasets;
+        }
+
+        // Initialize everything
+        function init() {
+            // Populate table
+            populateTable();
+            
+            // Update last updated date
+            document.getElementById('lastUpdated').textContent = leaderboardData.lastUpdated;
+
+            // Create model selectors and charts
+            createModelSelectors();
+            updateCharts();
+        }
+
+        // Track selected models for each chart (default: top 3)
+        let selectedModelsAttempts = new Set([
+            leaderboardData.models[0].name,
+            leaderboardData.models[1].name,
+            leaderboardData.models[2].name
+        ]);
+        
+        let selectedModelsDifficulty = new Set([
+            leaderboardData.models[0].name,
+            leaderboardData.models[1].name,
+            leaderboardData.models[2].name
+        ]);
+
+        // Create model selector checkboxes
+        function createModelSelectors() {
+            const attemptsSelector = document.getElementById('attemptsModelSelector');
+            const difficultySelector = document.getElementById('difficultyModelSelector');
+            
+            leaderboardData.models.forEach(model => {
+                // For attempts chart
+                const attemptsCheckbox = createCheckbox(model.name, selectedModelsAttempts.has(model.name), 'attempts');
+                attemptsSelector.appendChild(attemptsCheckbox);
+                
+                // For difficulty chart
+                const difficultyCheckbox = createCheckbox(model.name, selectedModelsDifficulty.has(model.name), 'difficulty');
+                difficultySelector.appendChild(difficultyCheckbox);
+            });
+        }
+
+        function createCheckbox(modelName, checked, chartType) {
+            const container = document.createElement('div');
+            container.className = 'model-checkbox' + (checked ? ' checked' : '');
+            
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = `${chartType}-${modelName.replace(/\s+/g, '-')}`;
+            checkbox.checked = checked;
+            checkbox.addEventListener('change', function() {
+                if (chartType === 'attempts') {
+                    if (this.checked) {
+                        selectedModelsAttempts.add(modelName);
+                    } else {
+                        selectedModelsAttempts.delete(modelName);
+                    }
+                    container.classList.toggle('checked', this.checked);
+                    updateAttemptsChart();
+                } else {
+                    if (this.checked) {
+                        selectedModelsDifficulty.add(modelName);
+                    } else {
+                        selectedModelsDifficulty.delete(modelName);
+                    }
+                    container.classList.toggle('checked', this.checked);
+                    updateDifficultyChart();
+                }
+            });
+            
+            const label = document.createElement('label');
+            label.htmlFor = checkbox.id;
+            label.textContent = modelName;
+            
+            container.appendChild(checkbox);
+            container.appendChild(label);
+            
+            return container;
+        }
+
+        let attemptsChart = null;
+        let difficultyChart = null;
+
+        // Update only the attempts chart
+        function updateAttemptsChart() {
+            const attemptsDatasets = buildAttemptsDatasets(selectedModelsAttempts);
+            
+            const attemptsData = {
+                labels: Array.from({length: 20}, (_, i) => i + 1),
+                datasets: attemptsDatasets
+            };
+
+            if (attemptsChart) {
+                attemptsChart.destroy();
+            }
+
+            const attemptsCtx = document.getElementById('attemptsChart').getContext('2d');
+            attemptsChart = new Chart(attemptsCtx, {
+                type: 'line',
+                data: attemptsData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        title: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'verify@k (Proportion of Tasks Verified)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'k (Number of Attempts Allowed)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update only the difficulty chart
+        function updateDifficultyChart() {
+            const difficultyDatasets = buildDifficultyDatasets(selectedModelsDifficulty);
+            
+            const difficultyData = {
+                labels: ['Easy', 'Medium', 'Hard'],
+                datasets: difficultyDatasets
+            };
+
+            if (difficultyChart) {
+                difficultyChart.destroy();
+            }
+
+            const difficultyCtx = document.getElementById('difficultyChart').getContext('2d');
+            difficultyChart = new Chart(difficultyCtx, {
+                type: 'bar',
+                data: difficultyData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'verify@20'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Difficulty'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update both charts (used on initial load)
+        function updateCharts() {
+            updateAttemptsChart();
+            updateDifficultyChart();
+        }
+
+        // Filter table function
+        function filterTable(filter) {
+            const rows = document.querySelectorAll('#tableBody tr');
+            const buttons = document.querySelectorAll('.filter-btn');
+            
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            rows.forEach(row => {
+                if (filter === 'all') {
+                    row.style.display = '';
+                } else {
+                    if (row.dataset.type === filter) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                }
+            });
+        }
+
+        // Run when page loads
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
