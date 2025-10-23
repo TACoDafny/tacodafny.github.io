@@ -301,7 +301,7 @@
                 
                 const rankClass = model.rank <= 3 ? `rank-${model.rank}` : '';
                 const badgeClass = model.type === 'proprietary' ? 'badge-proprietary' : 'badge-open';
-                const badgeText = model.type === 'proprietary' ? 'Proprietary' : 'Open Source';
+                const badgeText = model.type === 'proprietary' ? 'Proprietary' : 'Open Weights';
                 
                 row.innerHTML = `
                     <td><span class="rank ${rankClass}">${model.rank}</span></td>
